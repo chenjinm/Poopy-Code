@@ -1190,3 +1190,129 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// Poop Speaker functionality
+class PoopSpeaker {
+    constructor() {
+        this.gifFiles = [
+            'funny-shit.gif',
+            'funny-shit1.gif',
+            'funny-shit2.gif',
+            'funny-shit3.gif',
+            'funny-shit4.gif',
+            'funny-shit5.gif',
+            'funny-shit6.gif'
+        ];
+        this.messages = [
+            "Enter a prompt above to get started!",
+            "I'm here to help you code! 💩",
+            "What coding challenge can I help with?",
+            "Ready to generate some awesome code!",
+            "Just type your question and I'll assist!",
+            "Let's make some magic happen! ✨",
+            "I'm your coding companion! 🚀"
+        ];
+        this.currentMessageIndex = 0;
+        this.init();
+    }
+
+    init() {
+        this.poopGif = document.querySelector('.poop-gif');
+        this.guidanceText = document.getElementById('ai-guidance-text');
+        this.analysisGif = document.querySelector('.poop-gif-small');
+        this.analysisText = document.getElementById('analysis-text');
+        
+        if (this.poopGif && this.guidanceText) {
+            this.startAnimation();
+            this.addEventListeners();
+        }
+        
+        if (this.analysisGif && this.analysisText) {
+            this.startAnalysisAnimation();
+        }
+    }
+
+    startAnimation() {
+        // Change GIF every 3 seconds
+        setInterval(() => {
+            this.changeGif();
+        }, 3000);
+
+        // Change message every 5 seconds
+        setInterval(() => {
+            this.changeMessage();
+        }, 5000);
+    }
+
+    changeGif() {
+        if (this.poopGif) {
+            const randomGif = this.gifFiles[Math.floor(Math.random() * this.gifFiles.length)];
+            this.poopGif.src = `./${randomGif}`;
+        }
+    }
+
+    changeMessage() {
+        if (this.guidanceText) {
+            this.currentMessageIndex = (this.currentMessageIndex + 1) % this.messages.length;
+            this.guidanceText.textContent = this.messages[this.currentMessageIndex];
+        }
+    }
+
+    startAnalysisAnimation() {
+        const analysisMessages = [
+            "Let me analyze your code! 🔍",
+            "Checking for bugs... 🐛",
+            "Looking for improvements... ✨",
+            "Scanning for best practices... 📋",
+            "Analyzing performance... ⚡",
+            "Code quality check... ✅"
+        ];
+        
+        let analysisIndex = 0;
+        
+        // Change analysis message every 4 seconds
+        setInterval(() => {
+            if (this.analysisText) {
+                analysisIndex = (analysisIndex + 1) % analysisMessages.length;
+                this.analysisText.textContent = analysisMessages[analysisIndex];
+            }
+        }, 4000);
+        
+        // Change analysis GIF every 5 seconds
+        setInterval(() => {
+            if (this.analysisGif) {
+                const randomGif = this.gifFiles[Math.floor(Math.random() * this.gifFiles.length)];
+                this.analysisGif.src = `./${randomGif}`;
+            }
+        }, 5000);
+    }
+
+    addEventListeners() {
+        // Change message when user types in prompt
+        const promptInput = document.getElementById('ai-prompt');
+        if (promptInput) {
+            promptInput.addEventListener('input', () => {
+                if (promptInput.value.trim()) {
+                    this.guidanceText.textContent = "Great! Now click 'Generate AI Code' to see the magic! ✨";
+                } else {
+                    this.guidanceText.textContent = "Enter a prompt above to get started!";
+                }
+            });
+        }
+
+        // Change message when code is generated
+        const generateBtn = document.getElementById('generate-code-btn');
+        if (generateBtn) {
+            generateBtn.addEventListener('click', () => {
+                setTimeout(() => {
+                    this.guidanceText.textContent = "Code generated! Check the output below! 🎉";
+                }, 1000);
+            });
+        }
+    }
+}
+
+// Initialize poop speaker when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new PoopSpeaker();
+});
