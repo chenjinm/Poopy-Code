@@ -6,7 +6,7 @@
 }
 
 body {
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
+    font-family: Arial, sans-serif;
     background: #1e1e1e;
     color: #d4d4d4;
     min-height: 100vh;
@@ -38,7 +38,7 @@ body {
     font-size: 1.4rem;
     font-weight: 400;
     margin: 0;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .logo-subtitle {
@@ -63,7 +63,7 @@ body {
     transition: all 0.2s ease;
     background: #2d2d30;
     color: #d4d4d4;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .nav-btn:hover {
@@ -119,7 +119,7 @@ body {
     font-weight: 400;
     color: #d4d4d4;
     font-size: 13px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .prompt-input-container {
@@ -136,7 +136,7 @@ body {
     font-size: 13px;
     resize: vertical;
     transition: border-color 0.3s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
     background: #1e1e1e;
     color: #d4d4d4;
     min-height: 60px;
@@ -164,7 +164,7 @@ body {
     transition: all 0.2s ease;
     white-space: nowrap;
     height: fit-content;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .generate-btn:hover {
@@ -219,7 +219,7 @@ body {
     font-size: 13px;
     margin: 0;
     font-weight: 400;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .progress-container {
@@ -248,7 +248,7 @@ body {
     color: #858585;
     min-width: 60px;
     font-size: 11px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .code-editor-wrapper {
@@ -274,7 +274,13 @@ body {
     color: #858585;
     font-weight: 400;
     font-size: 11px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
+}
+
+.editor-title-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .language-selector {
@@ -284,7 +290,7 @@ body {
     padding: 4px 8px;
     border-radius: 3px;
     font-size: 11px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
     cursor: pointer;
     margin-right: 10px;
 }
@@ -308,184 +314,70 @@ body {
     font-size: 11px;
     cursor: pointer;
     transition: background 0.2s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .toolbar-btn:hover {
     background: #3e3e42;
 }
 
-.editor-content {
+/* Monaco Editor Container */
+.monaco-editor-container {
     flex: 1;
-    position: relative;
     display: flex;
+    flex-direction: column;
+    background: #1a1a1a;
     min-height: 0;
 }
 
-#line-numbers {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 40px;
-    height: 100%;
-    background: #1e1e1e;
-    color: #858585;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    font-size: 13px;
-    line-height: 1.5;
-    padding: 20px 5px;
-    user-select: none;
-    text-align: right;
-    border-right: 1px solid #3e3e42;
-    z-index: 1;
-}
-
-.code-editor-container {
-    flex: 1;
-    padding: 20px 20px 20px 50px;
-    background: #1e1e1e;
-    color: #d4d4d4;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    font-size: 13px;
-    line-height: 1.5;
-    min-height: 300px;
-    position: relative;
-    overflow: hidden;
-}
-
-#code-editor {
-    background: transparent;
-    color: #d4d4d4;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    font-size: 13px;
-    line-height: 1.5;
-    border: none;
-    outline: none;
-    width: 100%;
-    height: 100%;
-    resize: none;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    tab-size: 4;
-}
-
-#code-editor:empty:before {
-    content: attr(data-placeholder);
-    color: #858585;
-    font-style: italic;
-}
-
-/* Syntax Highlighting */
-.token.comment,
-.token.prolog,
-.token.doctype,
-.token.cdata {
-    color: #6a9955;
-}
-
-.token.punctuation {
-    color: #d4d4d4;
-}
-
-.token.property,
-.token.tag,
-.token.boolean,
-.token.number,
-.token.constant,
-.token.symbol,
-.token.deleted {
-    color: #b5cea8;
-}
-
-.token.selector,
-.token.attr-name,
-.token.string,
-.token.char,
-.token.builtin,
-.token.inserted {
-    color: #ce9178;
-}
-
-.token.operator,
-.token.entity,
-.token.url,
-.language-css .token.string,
-.style .token.string {
-    color: #d4d4d4;
-}
-
-.token.atrule,
-.token.attr-value,
-.token.keyword {
-    color: #569cd6;
-}
-
-.token.function,
-.token.class-name {
-    color: #dcdcaa;
-}
-
-.token.regex,
-.token.important,
-.token.variable {
-    color: #d16969;
-}
-
-/* Suggestions Dropdown */
-.suggestions {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #2d2d30;
-    border: 1px solid #3e3e42;
-    border-top: none;
-    max-height: 200px;
-    overflow-y: auto;
-    z-index: 1000;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.suggestions.hidden {
-    display: none;
-}
-
-.suggestion-item {
-    padding: 8px 12px;
-    cursor: pointer;
+.editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
     border-bottom: 1px solid #3e3e42;
-    font-size: 12px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    color: #d4d4d4;
+    background: rgba(39, 39, 42, 0.3);
+    flex-shrink: 0;
+}
+
+.editor-file-info {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.suggestion-item:hover,
-.suggestion-item.selected {
-    background: #3e3e42;
-}
-
-.suggestion-item:last-child {
-    border-bottom: none;
-}
-
-.suggestion-type {
-    color: #569cd6;
-    font-size: 10px;
-    min-width: 60px;
-    text-transform: uppercase;
-}
-
-.suggestion-text {
-    flex: 1;
-}
-
-.suggestion-detail {
+.editor-file-info i {
     color: #858585;
+    font-size: 14px;
+}
+
+.file-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: #858585;
+    font-family: Arial, sans-serif;
+}
+
+.unsaved-indicator {
+    width: 8px;
+    height: 8px;
+    background: #007acc;
+    border-radius: 50%;
+}
+
+.editor-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 10px;
+    color: #858585;
+    font-family: Arial, sans-serif;
+}
+
+.monaco-editor {
+    flex: 1;
+    background: #1a1a1a;
+    min-height: 300px;
 }
 
 /* Sidebar (1/3 width) */
@@ -521,7 +413,7 @@ body {
     font-size: 12px;
     margin: 0;
     font-weight: 400;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .panel-content {
@@ -760,7 +652,7 @@ body {
     font-size: 13px;
     margin: 0;
     font-weight: 400;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .output-controls {
@@ -779,7 +671,7 @@ body {
     font-weight: 400;
     cursor: pointer;
     transition: all 0.2s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .toggle-btn:hover {
@@ -808,7 +700,7 @@ body {
     font-weight: 400;
     color: #858585;
     transition: all 0.3s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .tab-btn:last-child {
@@ -865,7 +757,7 @@ body {
     color: #d4d4d4;
     font-weight: 400;
     font-size: 11px;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .console-btn {
@@ -877,7 +769,7 @@ body {
     font-size: 10px;
     cursor: pointer;
     transition: background 0.2s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .console-btn:hover {
@@ -888,7 +780,7 @@ body {
     padding: 15px;
     flex: 1;
     overflow-y: auto;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
     font-size: 12px;
     line-height: 1.5;
     background: #1e1e1e;
@@ -943,7 +835,7 @@ body {
     font-size: 13px;
     margin: 0;
     font-weight: 400;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .close-btn {
@@ -959,7 +851,7 @@ body {
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 .close-btn:hover {
@@ -972,15 +864,11 @@ body {
     overflow-x: auto;
 }
 
-.ai-code-content pre {
-    margin: 0;
-}
-
-.ai-code-content code {
-    color: #d4d4d4;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    font-size: 12px;
-    line-height: 1.5;
+.ai-code-editor {
+    background: #1a1a1a;
+    min-height: 200px;
+    border: 1px solid #3e3e42;
+    border-radius: 3px;
 }
 
 /* Comment Items */
@@ -992,7 +880,7 @@ body {
     border-radius: 2px;
     font-size: 11px;
     color: #d4d4d4;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-family: Arial, sans-serif;
 }
 
 /* Confetti Canvas */
@@ -1100,4 +988,118 @@ body {
     width: 10px;
     height: 10px;
     animation: confetti-fall 3s linear infinite;
+}
+
+/* AI Guidance Styles */
+.guidance-section {
+    margin-bottom: 15px;
+}
+
+.guidance-title {
+    color: #007acc;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-family: Arial, sans-serif;
+}
+
+.comment-item.ai-hint {
+    background: #1a3a5c;
+    border-left-color: #007acc;
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* AI Guidance States */
+.comment-item.loading {
+    background: #2d2d30;
+    border-left-color: #ffc107;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.comment-item.error {
+    background: #5c1a1a;
+    border-left-color: #f44336;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* Functionality Analysis Styles */
+.functionality-analysis {
+    font-size: 11px;
+}
+
+.analysis-metric {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+
+.metric-label {
+    min-width: 80px;
+    color: #d4d4d4;
+    font-weight: 500;
+}
+
+.metric-bar {
+    flex: 1;
+    height: 8px;
+    background: #3e3e42;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.metric-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f44336 0%, #ffc107 50%, #4caf50 100%);
+    transition: width 0.3s ease;
+}
+
+.metric-score {
+    min-width: 35px;
+    text-align: right;
+    color: #858585;
+    font-weight: 500;
+}
+
+.analysis-feedback {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #3e3e42;
+}
+
+.analysis-feedback h5 {
+    color: #d4d4d4;
+    font-size: 10px;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.analysis-feedback ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.analysis-feedback li {
+    color: #a1a1aa;
+    font-size: 10px;
+    margin-bottom: 4px;
+    padding-left: 12px;
+    position: relative;
+}
+
+.analysis-feedback li:before {
+    content: "•";
+    color: #007acc;
+    position: absolute;
+    left: 0;
 }

@@ -4,9 +4,9 @@
 
 const CONFIG = {
     // OpenAI API Settings
-    OPENAI_API_KEY: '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',
+    OPENAI_API_KEY: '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',
     OPENAI_API_URL: 'https://api.openai.com/v1/chat/completions',
-    OPENAI_MODEL: 'gpt-3.5-turbo', // or 'gpt-4' for better results
+    OPENAI_MODEL: 'gpt-4', // or 'gpt-4' for better results
     
     // API Request Settings
     MAX_TOKENS: 1000,
