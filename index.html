@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poopy Code</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-ruby.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-swift.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kotlin.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <h1>Poopy Code</h1>
+                <span class="logo-subtitle">Learn to code without poopiness</span>
+            </div>
+            <div class="nav-actions">
+                <button id="run-code-btn" class="nav-btn run-btn">▶ Run Code</button>
+                <button id="clear-code-btn" class="nav-btn clear-btn">🗑 Clear</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Full Width Prompt Section -->
+        <section class="prompt-section">
+            <div class="prompt-container">
+                <label for="ai-prompt">Enter your coding challenge or question:</label>
+                <div class="prompt-input-container">
+                    <textarea 
+                        id="ai-prompt" 
+                        placeholder="e.g., 'Create a function that calculates the factorial of a number'"
+                        rows="3"
+                    ></textarea>
+                    <button id="generate-code-btn" class="generate-btn">Generate AI Code</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Code Playground Section -->
+        <section class="playground-section">
+            <div class="playground-container">
+                <!-- Code Editor (2/3 width) -->
+                <div class="code-editor-section">
+                    <div class="code-header">
+                        <h3>Your Code Playground</h3>
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div id="progress-fill" class="progress-fill"></div>
+                            </div>
+                            <span id="progress-text">0% Complete</span>
+                        </div>
+                    </div>
+                    
+                    <div class="code-editor-wrapper">
+                        <div class="editor-toolbar">
+                            <div class="editor-title-container">
+                                <span class="editor-title">Language:</span>
+                                <select id="language-selector" class="language-selector">
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="python">Python</option>
+                                    <option value="java">Java</option>
+                                    <option value="cpp">C++</option>
+                                    <option value="c">C</option>
+                                    <option value="csharp">C#</option>
+                                    <option value="php">PHP</option>
+                                    <option value="ruby">Ruby</option>
+                                    <option value="go">Go</option>
+                                    <option value="rust">Rust</option>
+                                    <option value="swift">Swift</option>
+                                    <option value="kotlin">Kotlin</option>
+                                </select>
+                            </div>
+                            <div class="editor-actions">
+                                <button id="format-code-btn" class="toolbar-btn">Format</button>
+                                <button id="copy-code-btn" class="toolbar-btn">Copy</button>
+                            </div>
+                        </div>
+                        <div class="editor-content">
+                            <div id="line-numbers" class="line-numbers"></div>
+                            <div id="code-editor-container" class="code-editor-container">
+                                <pre><code id="code-editor" class="language-javascript" contenteditable="true" spellcheck="false"></code></pre>
+                            </div>
+                            <div id="suggestions" class="suggestions hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar (1/3 width) -->
+                <div class="sidebar">
+                    <!-- Guiding Comments -->
+                    <div class="sidebar-panel guiding-comments">
+                        <div class="panel-header">
+                            <h4>🎯 AI Guidance</h4>
+                        </div>
+                        <div id="comments-content" class="panel-content">
+                            <p>Enter a prompt above to get started!</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Code Analysis -->
+                    <div class="sidebar-panel code-checker">
+                        <div class="panel-header">
+                            <h4>📊 Code Analysis</h4>
+                        </div>
+                        <div class="panel-content">
+                            <div class="overall-score">
+                                <div class="score-circle">
+                                    <span id="overall-score">0</span>
+                                    <small>Overall</small>
+                                </div>
+                            </div>
+                            <div id="line-scores" class="line-scores">
+                                <p>Start coding to see line-by-line analysis</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Output Section -->
+        <section class="output-section">
+            <div class="output-container">
+                <div class="output-header">
+                    <h3>Output & Results</h3>
+                    <div class="output-controls">
+                        <button id="toggle-ai-code" class="toggle-btn">Show AI Code</button>
+                        <div class="output-tabs">
+                            <button class="tab-btn active" data-tab="console-output">Console Output</button>
+                            <button class="tab-btn" data-tab="comparison">Comparison</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content">
+                    <div id="console-output" class="tab-pane active">
+                        <div class="console-container">
+                            <div class="console-header">
+                                <span class="console-title">Console</span>
+                                <button id="clear-console-btn" class="console-btn">Clear</button>
+                            </div>
+                            <div id="console-output-content" class="console-content">
+                                <div class="console-line">// Your code output will appear here when you run it</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="comparison" class="tab-pane">
+                        <div id="comparison-content">
+                            <p>Complete your code to see detailed comparison</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hidden AI Code Section -->
+        <section id="ai-code-section" class="ai-code-section hidden">
+            <div class="ai-code-container">
+                <div class="ai-code-header">
+                    <h3>AI Generated Code</h3>
+                    <button id="close-ai-code" class="close-btn">×</button>
+                </div>
+                <div class="ai-code-content">
+                    <pre><code id="ai-code-display" class="language-javascript">// AI generated code will appear here</code></pre>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Scripts -->
+    <script src="config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/confetti-js/0.0.18/confetti.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
