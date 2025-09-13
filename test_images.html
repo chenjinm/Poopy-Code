@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Images</title>
+</head>
+<body>
+    <h1>Testing Image Loading</h1>
+    
+    <h2>Test 1: Direct filename</h2>
+    <img src="Screenshot 2025-09-12 at 9.42.37 PM.png" alt="Test 1" style="width: 100px;">
+    
+    <h2>Test 2: URL encoded</h2>
+    <img src="Screenshot%202025-09-12%20at%209.42.37%20PM.png" alt="Test 2" style="width: 100px;">
+    
+    <h2>Test 3: From poppy_pics folder</h2>
+    <img src="poppy_pics/Screenshot 2025-09-12 at 9.42.37 PM.png" alt="Test 3" style="width: 100px;">
+    
+    <h2>Test 4: From poppy_pics folder encoded</h2>
+    <img src="poppy_pics/Screenshot%202025-09-12%20at%209.42.37%20PM.png" alt="Test 4" style="width: 100px;">
+    
+    <script>
+        // Test loading with JavaScript
+        const img = new Image();
+        img.onload = () => {
+            console.log('✅ JavaScript image loaded successfully!');
+            document.body.innerHTML += '<p>✅ JavaScript image loaded successfully!</p>';
+        };
+        img.onerror = () => {
+            console.log('❌ JavaScript image failed to load');
+            document.body.innerHTML += '<p>❌ JavaScript image failed to load</p>';
+        };
+        img.src = 'Screenshot%202025-09-12%20at%209.42.37%20PM.png';
+    </script>
+</body>
+</html>
