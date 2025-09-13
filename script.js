@@ -4,7 +4,10 @@ let currentPrompt = '';
 let lineScores = [];
 let isCodeComplete = false;
 let isAICodeVisible = false;
-let currentLanguage = 'javascript';
+let currentLanguage = 'python';
+let monacoEditor = null;
+let aiMonacoEditor = null;
+let isMonacoLoaded = false;
 
 // Language configurations
 const languageConfigs = {
@@ -13,98 +16,119 @@ const languageConfigs = {
         extension: 'js',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: true
+        runnable: true,
+        icon: 'fab fa-js-square',
+        fileName: 'main.js'
     },
     python: {
         name: 'Python',
         extension: 'py',
         comment: '#',
         placeholder: '# Start coding here...',
-        runnable: true
+        runnable: true,
+        icon: 'fab fa-python',
+        fileName: 'main.py'
     },
     java: {
         name: 'Java',
         extension: 'java',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fab fa-java',
+        fileName: 'Main.java'
     },
     cpp: {
         name: 'C++',
         extension: 'cpp',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fas fa-file-code',
+        fileName: 'main.cpp'
     },
     c: {
         name: 'C',
         extension: 'c',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fas fa-file-code',
+        fileName: 'main.c'
     },
     csharp: {
         name: 'C#',
         extension: 'cs',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fab fa-microsoft',
+        fileName: 'Program.cs'
     },
     php: {
         name: 'PHP',
         extension: 'php',
         comment: '//',
-        placeholder: '// Start coding here...',
-        runnable: false
+        placeholder: '<?php // Start coding here...',
+        runnable: false,
+        icon: 'fab fa-php',
+        fileName: 'index.php'
     },
     ruby: {
         name: 'Ruby',
         extension: 'rb',
         comment: '#',
         placeholder: '# Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fas fa-gem',
+        fileName: 'main.rb'
     },
     go: {
         name: 'Go',
         extension: 'go',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fab fa-golang',
+        fileName: 'main.go'
     },
     rust: {
         name: 'Rust',
         extension: 'rs',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fas fa-crab',
+        fileName: 'main.rs'
     },
     swift: {
         name: 'Swift',
         extension: 'swift',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fab fa-swift',
+        fileName: 'main.swift'
     },
     kotlin: {
         name: 'Kotlin',
         extension: 'kt',
         comment: '//',
         placeholder: '// Start coding here...',
-        runnable: false
+        runnable: false,
+        icon: 'fas fa-file-code',
+        fileName: 'Main.kt'
     }
 };
 
 // DOM elements
 const promptInput = document.getElementById('ai-prompt');
 const generateBtn = document.getElementById('generate-code-btn');
-const codeEditor = document.getElementById('code-editor');
-const lineNumbers = document.getElementById('line-numbers');
 const progressFill = document.getElementById('progress-fill');
 const progressText = document.getElementById('progress-text');
 const overallScore = document.getElementById('overall-score');
 const lineScoresContainer = document.getElementById('line-scores');
 const commentsContent = document.getElementById('comments-content');
-const aiCodeDisplay = document.getElementById('ai-code-display');
 const consoleOutputContent = document.getElementById('console-output-content');
 const comparisonContent = document.getElementById('comparison-content');
 const confettiCanvas = document.getElementById('confetti-canvas');
@@ -116,45 +140,148 @@ const clearConsoleBtn = document.getElementById('clear-console-btn');
 const formatCodeBtn = document.getElementById('format-code-btn');
 const copyCodeBtn = document.getElementById('copy-code-btn');
 const languageSelector = document.getElementById('language-selector');
+const languageIcon = document.getElementById('language-icon');
+const fileName = document.getElementById('file-name');
+const aiCodeDisplay = document.getElementById('ai-code-display');
 
 // Initialize the application
 document.addEventListener('DOMContentLoaded', function() {
     setupEventListeners();
-    updateLineNumbers();
     setupTabs();
     checkAPIKey();
     updateLanguage();
+    loadMonacoEditor();
 });
 
-// Check if API key is configured
-function checkAPIKey() {
-    if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
-        showAPIKeyWarning();
+// Load Monaco Editor
+async function loadMonacoEditor() {
+    if (typeof window !== 'undefined' && !isMonacoLoaded) {
+        try {
+            // Configure Monaco Editor
+            require.config({
+                paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' }
+            });
+            
+            require(['vs/editor/editor.main'], (monaco) => {
+                isMonacoLoaded = true;
+                initializeMonacoEditor(monaco);
+            });
+        } catch (error) {
+            console.error('Error loading Monaco Editor:', error);
+            // Fallback to basic textarea
+            createFallbackEditor();
+        }
     }
 }
 
-// Show API key warning
-function showAPIKeyWarning() {
-    const warning = document.createElement('div');
-    warning.className = 'api-warning';
-    warning.innerHTML = `
-        <div class="warning-content">
-            <h4>⚠️ OpenAI API Key Required</h4>
-            <p>To use real AI code generation, please add your OpenAI API key to the config.js file.</p>
-            <p>Replace <code>YOUR_OPENAI_API_KEY_HERE</code> with your actual API key.</p>
-            <p><strong>Get your API key:</strong> <a href="https://platform.openai.com/api-keys" target="_blank">https://platform.openai.com/api-keys</a></p>
-            <button onclick="this.parentElement.parentElement.remove()">Got it!</button>
+// Initialize Monaco Editor
+function initializeMonacoEditor(monaco) {
+    // Define custom theme
+    monaco.editor.defineTheme('codetest-dark', {
+        base: 'vs-dark',
+        inherit: true,
+        rules: [
+            { token: 'comment', foreground: '6a9955' },
+            { token: 'keyword', foreground: '569cd6' },
+            { token: 'string', foreground: 'ce9178' },
+            { token: 'number', foreground: 'b5cea8' },
+            { token: 'function', foreground: 'dcdcaa' },
+            { token: 'variable', foreground: '9cdcfe' },
+            { token: 'type', foreground: '4ec9b0' },
+            { token: 'operator', foreground: 'd4d4d4' },
+            { token: 'delimiter', foreground: 'd4d4d4' }
+        ],
+        colors: {
+            'editor.background': '#1a1a1a',
+            'editor.foreground': '#d4d4d4',
+            'editorLineNumber.foreground': '#858585',
+            'editor.selectionBackground': '#264f78',
+            'editor.inactiveSelectionBackground': '#3a3d41',
+            'editorCursor.foreground': '#d4d4d4',
+            'editor.lineHighlightBackground': '#2d2d30',
+            'editorGutter.background': '#1a1a1a'
+        }
+    });
+    
+    monaco.editor.setTheme('codetest-dark');
+
+    // Create main editor
+    monacoEditor = monaco.editor.create(document.getElementById('monaco-editor'), {
+        value: '',
+        language: 'python',
+        theme: 'codetest-dark',
+        automaticLayout: true,
+        fontSize: 14,
+        fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+        lineNumbers: 'on',
+        roundedSelection: false,
+        scrollBeyondLastLine: false,
+        readOnly: false,
+        minimap: { enabled: false },
+        wordWrap: 'on',
+        tabSize: 2,
+        insertSpaces: true,
+        folding: true,
+        bracketPairColorization: { enabled: true },
+        autoClosingBrackets: 'always',
+        autoClosingQuotes: 'always',
+        autoIndent: 'full',
+        formatOnPaste: true,
+        formatOnType: true,
+        suggestOnTriggerCharacters: true,
+        acceptSuggestionOnEnter: 'on',
+        quickSuggestions: true,
+        parameterHints: { enabled: true },
+        hover: { enabled: true }
+    });
+
+    // Listen for content changes
+    monacoEditor.onDidChangeModelContent(() => {
+        handleCodeInput();
+    });
+
+    // Create AI code editor
+    aiMonacoEditor = monaco.editor.create(document.getElementById('ai-code-display'), {
+        value: '',
+        language: 'python',
+        theme: 'codetest-dark',
+        automaticLayout: true,
+        fontSize: 12,
+        fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+        lineNumbers: 'on',
+        roundedSelection: false,
+        scrollBeyondLastLine: false,
+        readOnly: true,
+        minimap: { enabled: false },
+        wordWrap: 'on',
+        tabSize: 2,
+        insertSpaces: true,
+        folding: true,
+        bracketPairColorization: { enabled: true }
+    });
+
+    console.log('Monaco Editor initialized successfully');
+}
+
+// Create fallback editor if Monaco fails to load
+function createFallbackEditor() {
+    const editorContainer = document.getElementById('monaco-editor');
+    editorContainer.innerHTML = `
+        <div class="fallback-editor">
+            <textarea id="fallback-code-editor" placeholder="# Start coding here..." 
+                style="width: 100%; height: 100%; background: #1a1a1a; color: #d4d4d4; 
+                border: none; outline: none; padding: 20px; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; 
+                font-size: 14px; line-height: 1.5; resize: none;"></textarea>
         </div>
     `;
-    document.body.insertBefore(warning, document.body.firstChild);
+    
+    const fallbackEditor = document.getElementById('fallback-code-editor');
+    fallbackEditor.addEventListener('input', handleCodeInput);
 }
 
 // Event listeners
 function setupEventListeners() {
     generateBtn.addEventListener('click', generateAICode);
-    codeEditor.addEventListener('input', handleCodeInput);
-    codeEditor.addEventListener('keydown', handleKeyDown);
-    codeEditor.addEventListener('scroll', syncScroll);
     runCodeBtn.addEventListener('click', runCode);
     clearCodeBtn.addEventListener('click', clearCode);
     clearConsoleBtn.addEventListener('click', clearConsole);
@@ -169,48 +296,38 @@ function handleLanguageChange() {
     currentLanguage = languageSelector.value;
     updateLanguage();
     
+    if (monacoEditor) {
+        const languageMap = {
+            javascript: 'javascript',
+            python: 'python',
+            java: 'java',
+            cpp: 'cpp',
+            c: 'c',
+            csharp: 'csharp',
+            php: 'php',
+            ruby: 'ruby',
+            go: 'go',
+            rust: 'rust',
+            swift: 'swift',
+            kotlin: 'kotlin'
+        };
+        
+        const model = monacoEditor.getModel();
+        if (model) {
+            monaco.editor.setModelLanguage(model, languageMap[currentLanguage] || 'javascript');
+        }
+        
+        if (aiMonacoEditor) {
+            const aiModel = aiMonacoEditor.getModel();
+            if (aiModel) {
+                monaco.editor.setModelLanguage(aiModel, languageMap[currentLanguage] || 'javascript');
+            }
+        }
+    }
+    
     // If there's existing AI code and a prompt, regenerate for the new language
     if (aiGeneratedCode && currentPrompt) {
         regenerateAICodeForLanguage();
-    }
-}
-
-// Regenerate AI code for the new language
-async function regenerateAICodeForLanguage() {
-    if (!currentPrompt) return;
-    
-    generateBtn.textContent = 'Regenerating...';
-    generateBtn.disabled = true;
-    
-    try {
-        let generatedCode;
-        
-        if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
-            // Fallback to mock data if no API key
-            generatedCode = await simulateAIGeneration(currentPrompt);
-        } else {
-            // Use real OpenAI API
-            generatedCode = await generateCodeWithOpenAI(currentPrompt);
-        }
-        
-        aiGeneratedCode = generatedCode;
-        
-        // Update AI code display
-        aiCodeDisplay.textContent = generatedCode;
-        
-        // Update guiding comments for new language
-        generateGuidingComments(currentPrompt, generatedCode);
-        
-        // Reset progress and analysis
-        updateProgress();
-        updateCodeChecker();
-        
-    } catch (error) {
-        console.error('Error regenerating AI code:', error);
-        alert('Error regenerating AI code: ' + error.message);
-    } finally {
-        generateBtn.textContent = 'Generate AI Code';
-        generateBtn.disabled = false;
     }
 }
 
@@ -218,22 +335,16 @@ async function regenerateAICodeForLanguage() {
 function updateLanguage() {
     const config = languageConfigs[currentLanguage];
     
-    // Update placeholder
-    codeEditor.placeholder = config.placeholder;
+    // Update file info
+    languageIcon.className = config.icon;
+    fileName.textContent = config.fileName;
     
-    // Update run button state
     if (config.runnable) {
         runCodeBtn.disabled = false;
         runCodeBtn.textContent = '▶ Run Code';
     } else {
         runCodeBtn.disabled = true;
         runCodeBtn.textContent = '▶ Not Runnable';
-    }
-    
-    // Clear editor if switching languages and there's no user code
-    if (codeEditor.value.trim() === '') {
-        codeEditor.value = '';
-        updateLineNumbers();
     }
 }
 
@@ -253,24 +364,27 @@ async function generateAICode() {
         let generatedCode;
         
         if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
-            // Fallback to mock data if no API key
             generatedCode = await simulateAIGeneration(prompt);
         } else {
-            // Use real OpenAI API
             generatedCode = await generateCodeWithOpenAI(prompt);
         }
         
         aiGeneratedCode = generatedCode;
         
-        // Display AI code in hidden section
-        aiCodeDisplay.textContent = generatedCode;
+        // Update AI code editor
+        if (aiMonacoEditor) {
+            aiMonacoEditor.setValue(generatedCode);
+        } else {
+            aiCodeDisplay.textContent = generatedCode;
+        }
         
-        // Generate guiding comments
         generateGuidingComments(prompt, generatedCode);
         
-        // Reset user code
-        codeEditor.value = '';
-        updateLineNumbers();
+        // Clear main editor
+        if (monacoEditor) {
+            monacoEditor.setValue('');
+        }
+        
         updateProgress();
         updateCodeChecker();
         clearConsole();
@@ -309,14 +423,8 @@ async function generateCodeWithOpenAI(prompt) {
         body: JSON.stringify({
             model: CONFIG.OPENAI_MODEL,
             messages: [
-                {
-                    role: 'system',
-                    content: systemPrompt
-                },
-                {
-                    role: 'user',
-                    content: userPrompt
-                }
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userPrompt }
             ],
             max_tokens: CONFIG.MAX_TOKENS,
             temperature: CONFIG.TEMPERATURE
@@ -391,139 +499,221 @@ int main() {
     cout << factorial(0) << endl; ${comment} 1
     cout << factorial(3) << endl; ${comment} 6
     return 0;
-}`,
-        
-        c: `#include <stdio.h>
-
-int factorial(int n) {
-    if (n < 0) return -1;
-    if (n == 0 || n == 1) return 1;
-    return n * factorial(n - 1);
-}
-
-int main() {
-    ${comment} Test the function
-    printf("%d\\n", factorial(5)); ${comment} 120
-    printf("%d\\n", factorial(0)); ${comment} 1
-    printf("%d\\n", factorial(3)); ${comment} 6
-    return 0;
-}`,
-        
-        csharp: `using System;
-
-class Program {
-    static int Factorial(int n) {
-        if (n < 0) return -1;
-        if (n == 0 || n == 1) return 1;
-        return n * Factorial(n - 1);
-    }
-    
-    static void Main() {
-        ${comment} Test the function
-        Console.WriteLine(Factorial(5)); ${comment} 120
-        Console.WriteLine(Factorial(0)); ${comment} 1
-        Console.WriteLine(Factorial(3)); ${comment} 6
-    }
-}`,
-        
-        php: `<?php
-function factorial($n) {
-    if ($n < 0) return -1;
-    if ($n == 0 || $n == 1) return 1;
-    return $n * factorial($n - 1);
-}
-
-${comment} Test the function
-echo factorial(5) . "\\n"; ${comment} 120
-echo factorial(0) . "\\n"; ${comment} 1
-echo factorial(3) . "\\n"; ${comment} 6
-?>`,
-        
-        ruby: `def factorial(n)
-    return -1 if n < 0
-    return 1 if n == 0 || n == 1
-    n * factorial(n - 1)
-end
-
-${comment} Test the function
-puts factorial(5)  ${comment} 120
-puts factorial(0)  ${comment} 1
-puts factorial(3)  ${comment} 6`,
-        
-        go: `package main
-import "fmt"
-
-func factorial(n int) int {
-    if n < 0 {
-        return -1
-    }
-    if n == 0 || n == 1 {
-        return 1
-    }
-    return n * factorial(n - 1)
-}
-
-func main() {
-    ${comment} Test the function
-    fmt.Println(factorial(5)) ${comment} 120
-    fmt.Println(factorial(0)) ${comment} 1
-    fmt.Println(factorial(3)) ${comment} 6
-}`,
-        
-        rust: `fn factorial(n: i32) -> i32 {
-    if n < 0 {
-        return -1;
-    }
-    if n == 0 || n == 1 {
-        return 1;
-    }
-    n * factorial(n - 1)
-}
-
-fn main() {
-    ${comment} Test the function
-    println!("{}", factorial(5)); ${comment} 120
-    println!("{}", factorial(0)); ${comment} 1
-    println!("{}", factorial(3)); ${comment} 6
-}`,
-        
-        swift: `func factorial(_ n: Int) -> Int {
-    if n < 0 {
-        return -1
-    }
-    if n == 0 || n == 1 {
-        return 1
-    }
-    return n * factorial(n - 1)
-}
-
-${comment} Test the function
-print(factorial(5)) ${comment} 120
-print(factorial(0)) ${comment} 1
-print(factorial(3)) ${comment} 6`,
-        
-        kotlin: `fun factorial(n: Int): Int {
-    if (n < 0) return -1
-    if (n == 0 || n == 1) return 1
-    return n * factorial(n - 1)
-}
-
-fun main() {
-    ${comment} Test the function
-    println(factorial(5)) ${comment} 120
-    println(factorial(0)) ${comment} 1
-    println(factorial(3)) ${comment} 6
 }`
     };
     
-    // Return language-specific example or default to JavaScript
     return mockCodeExamples[currentLanguage] || mockCodeExamples.javascript;
+}
+
+// Regenerate AI code for the new language
+async function regenerateAICodeForLanguage() {
+    if (!currentPrompt) return;
+    
+    generateBtn.textContent = 'Regenerating...';
+    generateBtn.disabled = true;
+    
+    try {
+        let generatedCode;
+        
+        if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
+            generatedCode = await simulateAIGeneration(currentPrompt);
+        } else {
+            generatedCode = await generateCodeWithOpenAI(currentPrompt);
+        }
+        
+        aiGeneratedCode = generatedCode;
+        
+        if (aiMonacoEditor) {
+            aiMonacoEditor.setValue(generatedCode);
+        } else {
+            aiCodeDisplay.textContent = generatedCode;
+        }
+        
+        generateGuidingComments(currentPrompt, generatedCode);
+        updateProgress();
+        updateCodeChecker();
+        
+    } catch (error) {
+        console.error('Error regenerating AI code:', error);
+        alert('Error regenerating AI code: ' + error.message);
+    } finally {
+        generateBtn.textContent = 'Generate AI Code';
+        generateBtn.disabled = false;
+    }
 }
 
 // Generate guiding comments
 function generateGuidingComments(prompt, code) {
+    // Show initial loading message
+    commentsContent.innerHTML = `
+        <div class="comment-item loading">
+            🤖 Generating AI guidance...
+        </div>
+    `;
+    
+    // Generate AI-powered guidance
+    setTimeout(async () => {
+        const userCode = getCurrentCode();
+        try {
+            const aiHints = await generateAIGuidance(prompt, userCode, code);
+            updateGuidanceWithAI(aiHints);
+        } catch (error) {
+            console.error("Error generating AI guidance:", error);
+            commentsContent.innerHTML = `
+                <div class="comment-item error">
+                    ❌ Error generating guidance. Please try again.
+                </div>
+            `;
+        }
+    }, 500);
+}
+// Generate mock guidance (fallback)
+function generateMockGuidance(prompt, userCode, aiCode) {
     const config = languageConfigs[currentLanguage];
-    const comment = config.comment;
+    const userLines = userCode.split('\n').filter(line => line.trim());
+    const aiLines = aiCode.split('\n').filter(line => line.trim());
+    
+    const hints = [];
+    
+    if (userLines.length === 0) {
+        hints.push(`🎯 Start by understanding the problem: ${prompt}`);
+        hints.push(`📝 Begin with a ${config.name} function or class declaration`);
+        hints.push(`🔍 Think about what inputs and outputs you need`);
+    } else if (userLines.length < aiLines.length * 0.3) {
+        hints.push(`⚡ You're off to a good start! Now add the core logic`);
+        hints.push(`🔍 Consider what conditions or loops you might need`);
+        hints.push(`📝 Don't forget to handle edge cases`);
+    } else if (userLines.length < aiLines.length * 0.6) {
+        hints.push(`🎯 Great progress! You're about halfway there`);
+        hints.push(`⚡ Add the remaining logic to complete the solution`);
+        hints.push(`🧪 Consider adding test cases to verify your code`);
+    } else if (userLines.length < aiLines.length * 0.8) {
+        hints.push(`🎉 You're almost done! Just a few more lines`);
+        hints.push(`✨ Add the final touches to complete the solution`);
+        hints.push(`🧪 Test your code to make sure it works correctly`);
+    } else {
+        hints.push(`🎯 Excellent work! You're very close to completion`);
+        hints.push(`✨ Review your code and make sure it handles all cases`);
+        hints.push(`🧪 Test with different inputs to verify correctness`);
+    }
+    
+    return hints;
+}
+
+// Parse AI guidance response into individual hints
+function parseGuidanceResponse(guidanceText) {
+    // Split by common hint indicators
+    const hintPatterns = [
+        /^\d+\.\s*(.+)$/gm,  // 1. Hint text
+        /^[-*]\s*(.+)$/gm,   // - Hint text or * Hint text
+        /^•\s*(.+)$/gm,      // • Hint text
+        /^🎯\s*(.+)$/gm,     // 🎯 Hint text
+        /^⚡\s*(.+)$/gm,     // ⚡ Hint text
+        /^🔍\s*(.+)$/gm,     // 🔍 Hint text
+        /^📝\s*(.+)$/gm,     // 📝 Hint text
+        /^✨\s*(.+)$/gm,     // ✨ Hint text
+        /^🧪\s*(.+)$/gm      // 🧪 Hint text
+    ];
+    
+    let hints = [];
+    
+    for (const pattern of hintPatterns) {
+        const matches = guidanceText.match(pattern);
+        if (matches && matches.length > 0) {
+            hints = matches.map(match => match.replace(pattern, '$1').trim());
+            break;
+        }
+    }
+    
+    // If no structured hints found, split by paragraphs
+    if (hints.length === 0) {
+        hints = guidanceText
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0)
+            .slice(0, 5); // Limit to 5 hints
+    }
+    
+    // Add emojis if not present
+    const emojis = ['🎯', '⚡', '🔍', '📝', '✨', '🧪'];
+    hints = hints.map((hint, index) => {
+        if (!/^[🎯⚡🔍📝✨🧪]/.test(hint)) {
+            return `${emojis[index % emojis.length]} ${hint}`;
+        }
+        return hint;
+    });
+    
+    return hints.slice(0, 5); // Ensure max 5 hints
+}
+
+// Update the generateGuidingComments function
+function generateGuidingComments(prompt, code) {
+    const config = languageConfigs[currentLanguage];
+    
+    const initialComments = [
+        `🎯 Start by understanding the problem: ${prompt}`,
+        `📝 Begin with ${config.name} function/class declaration`,
+        `🔍 Add input validation if needed`,
+        `⚡ Implement the core logic`,
+        `🧪 Add test cases to verify your solution`,
+        `✨ Don't forget to return the result!`
+    ];
+    
+    commentsContent.innerHTML = initialComments.map(comment => 
+        `<div class="comment-item">${comment}</div>`
+    ).join('');
+    
+    // Generate AI-powered guidance after a short delay
+    setTimeout(async () => {
+        const userCode = getCurrentCode();
+        if (userCode.trim()) {
+            try {
+                const aiHints = await generateAIGuidance(prompt, userCode, code);
+                updateGuidanceWithAI(aiHints);
+            } catch (error) {
+                console.error('Error generating AI guidance:', error);
+            }
+        }
+    }, 1000);
+}
+
+// Update guidance with AI-generated hints
+function updateGuidanceWithAI(aiHints) {
+    const guidanceHTML = aiHints.map(hint => 
+        `<div class="comment-item ai-hint">${hint}</div>`
+    ).join('');
+    
+    commentsContent.innerHTML = `
+        <div class="guidance-section">
+            <h5 class="guidance-title">🤖 AI Guidance</h5>
+            ${guidanceHTML}
+        </div>
+    `;
+}
+
+// Update the handleCodeInput function to refresh AI guidance
+function handleCodeInput() {
+    updateProgress();
+    updateCodeChecker();
+    
+    // Refresh AI guidance when user types (debounced)
+    clearTimeout(window.guidanceTimeout);
+    window.guidanceTimeout = setTimeout(async () => {
+        if (currentPrompt && aiGeneratedCode) {
+            const userCode = getCurrentCode();
+            if (userCode.trim()) {
+                try {
+                    const aiHints = await generateAIGuidance(currentPrompt, userCode, aiGeneratedCode);
+                    updateGuidanceWithAI(aiHints);
+                } catch (error) {
+                    console.error('Error refreshing AI guidance:', error);
+                }
+            }
+        }
+    }, 2000); // 2 second delay to avoid too many API calls
+}
+function generateGuidingComments(prompt, code) {
+    const config = languageConfigs[currentLanguage];
     
     const comments = [
         `🎯 Start by understanding the problem: ${prompt}`,
@@ -541,45 +731,18 @@ function generateGuidingComments(prompt, code) {
 
 // Handle code input
 function handleCodeInput() {
-    updateLineNumbers();
     updateProgress();
     updateCodeChecker();
 }
 
-// Handle special key events
-function handleKeyDown(e) {
-    if (e.key === 'Tab') {
-        e.preventDefault();
-        const start = codeEditor.selectionStart;
-        const end = codeEditor.selectionEnd;
-        const value = codeEditor.value;
-        const config = languageConfigs[currentLanguage];
-        
-        // Use appropriate indentation based on language
-        const indent = currentLanguage === 'python' ? '    ' : '    ';
-        codeEditor.value = value.substring(0, start) + indent + value.substring(end);
-        codeEditor.selectionStart = codeEditor.selectionEnd = start + indent.length;
+// Get current code from editor
+function getCurrentCode() {
+    if (monacoEditor) {
+        return monacoEditor.getValue();
+    } else {
+        const fallbackEditor = document.getElementById('fallback-code-editor');
+        return fallbackEditor ? fallbackEditor.value : '';
     }
-    
-    // Ctrl+Enter to run code
-    if (e.ctrlKey && e.key === 'Enter') {
-        e.preventDefault();
-        runCode();
-    }
-}
-
-// Update line numbers
-function updateLineNumbers() {
-    const lines = codeEditor.value.split('\n');
-    const lineNumbersHTML = lines.map((_, index) => 
-        `<div>${index + 1}</div>`
-    ).join('');
-    lineNumbers.innerHTML = lineNumbersHTML;
-}
-
-// Sync scroll between editor and line numbers
-function syncScroll() {
-    lineNumbers.scrollTop = codeEditor.scrollTop;
 }
 
 // Update progress bar
@@ -590,7 +753,8 @@ function updateProgress() {
         return;
     }
     
-    const userLines = codeEditor.value.split('\n').filter(line => line.trim());
+    const userCode = getCurrentCode();
+    const userLines = userCode.split('\n').filter(line => line.trim());
     const aiLines = aiGeneratedCode.split('\n').filter(line => line.trim());
     
     if (aiLines.length === 0) {
@@ -609,26 +773,26 @@ function updateProgress() {
     }
 }
 
-// Update code checker
+// Update code checker to focus on functionality rather than line-by-line matching
 function updateCodeChecker() {
-    if (!aiGeneratedCode || !codeEditor.value.trim()) {
-        overallScore.textContent = '0';
-        lineScoresContainer.innerHTML = '<p>Start coding to see line-by-line analysis</p>';
+    if (!aiGeneratedCode) {
+        overallScore.textContent = "0";
+        lineScoresContainer.innerHTML = "<p>Start coding to see analysis</p>";
         return;
     }
     
-    const userCode = codeEditor.value;
-    const aiCode = aiGeneratedCode;
+    const userCode = getCurrentCode();
+    if (!userCode.trim()) {
+        overallScore.textContent = "0";
+        lineScoresContainer.innerHTML = "<p>Start coding to see analysis</p>";
+        return;
+    }
     
-    const scores = calculateLineScores(userCode, aiCode);
-    lineScores = scores;
+    const analysis = analyzeCodeFunctionality(userCode, aiGeneratedCode);
+    overallScore.textContent = Math.round(analysis.overallScore);
     
-    const avgScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-    overallScore.textContent = Math.round(avgScore);
-    
-    updateLineScoresDisplay(scores);
+    updateFunctionalityAnalysis(analysis);
 }
-
 // Calculate line-by-line scores
 function calculateLineScores(userCode, aiCode) {
     const userLines = userCode.split('\n');
@@ -743,13 +907,12 @@ function runCode() {
         return;
     }
     
-    const code = codeEditor.value.trim();
+    const code = getCurrentCode().trim();
     if (!code) {
         addConsoleOutput('// No code to run', 'error');
         return;
     }
     
-    // Clear previous output
     clearConsole();
     
     if (currentLanguage === 'javascript') {
@@ -761,7 +924,6 @@ function runCode() {
 
 // Run JavaScript code
 function runJavaScriptCode(code) {
-    // Capture console.log output
     const originalLog = console.log;
     const originalError = console.error;
     const originalWarn = console.warn;
@@ -784,10 +946,8 @@ function runJavaScriptCode(code) {
     };
     
     try {
-        // Execute the code
         eval(code);
         
-        // Display outputs
         if (outputs.length === 0) {
             addConsoleOutput('// Code executed successfully (no output)', 'success');
         } else {
@@ -799,7 +959,6 @@ function runJavaScriptCode(code) {
     } catch (error) {
         addConsoleOutput(`Error: ${error.message}`, 'error');
     } finally {
-        // Restore original console methods
         console.log = originalLog;
         console.error = originalError;
         console.warn = originalWarn;
@@ -808,14 +967,10 @@ function runJavaScriptCode(code) {
 
 // Run Python code (simulated)
 function runPythonCode(code) {
-    // For now, we'll simulate Python execution
-    // In a real implementation, you'd need a Python interpreter
     addConsoleOutput('// Python execution is simulated in this demo', 'warn');
     addConsoleOutput('// In a real implementation, this would run actual Python code', 'warn');
     
-    // Basic syntax checking
     try {
-        // Simple Python syntax validation
         if (code.includes('print(')) {
             addConsoleOutput('// Python code contains print statements', 'success');
         }
@@ -849,55 +1004,66 @@ function clearConsole() {
 // Clear code editor
 function clearCode() {
     if (confirm('Are you sure you want to clear the code editor?')) {
-        codeEditor.value = '';
-        updateLineNumbers();
+        if (monacoEditor) {
+            monacoEditor.setValue('');
+        } else {
+            const fallbackEditor = document.getElementById('fallback-code-editor');
+            if (fallbackEditor) {
+                fallbackEditor.value = '';
+            }
+        }
+        
         updateProgress();
         updateCodeChecker();
         clearConsole();
     }
 }
 
-// Format code (basic indentation)
+// Format code
 function formatCode() {
-    const code = codeEditor.value;
+    const code = getCurrentCode();
     if (!code.trim()) return;
     
-    const config = languageConfigs[currentLanguage];
-    const lines = code.split('\n');
-    let indentLevel = 0;
-    const indentSize = currentLanguage === 'python' ? 4 : 4;
-    
-    const formattedLines = lines.map(line => {
-        const trimmed = line.trim();
-        if (!trimmed) return '';
+    if (monacoEditor) {
+        // Use Monaco's built-in formatter
+        monacoEditor.getAction('editor.action.formatDocument').run();
+    } else {
+        // Basic formatting fallback
+        const lines = code.split('\n');
+        let indentLevel = 0;
+        const indentSize = 2;
         
-        // Decrease indent for closing braces (non-Python languages)
-        if (currentLanguage !== 'python' && (trimmed.startsWith('}') || trimmed.startsWith(']') || trimmed.startsWith(')'))) {
-            indentLevel = Math.max(0, indentLevel - 1);
+        const formattedLines = lines.map(line => {
+            const trimmed = line.trim();
+            if (!trimmed) return '';
+            
+            if (currentLanguage !== 'python' && (trimmed.startsWith('}') || trimmed.startsWith(']') || trimmed.startsWith(')'))) {
+                indentLevel = Math.max(0, indentLevel - 1);
+            }
+            
+            const indented = ' '.repeat(indentLevel * indentSize) + trimmed;
+            
+            if (currentLanguage !== 'python' && (trimmed.endsWith('{') || trimmed.endsWith('[') || trimmed.endsWith('('))) {
+                indentLevel++;
+            }
+            
+            if (currentLanguage === 'python' && (trimmed.endsWith(':') || trimmed.startsWith('def ') || trimmed.startsWith('class ') || trimmed.startsWith('if ') || trimmed.startsWith('for ') || trimmed.startsWith('while '))) {
+                indentLevel++;
+            }
+            
+            return indented;
+        });
+        
+        const fallbackEditor = document.getElementById('fallback-code-editor');
+        if (fallbackEditor) {
+            fallbackEditor.value = formattedLines.join('\n');
         }
-        
-        const indented = ' '.repeat(indentLevel * indentSize) + trimmed;
-        
-        // Increase indent for opening braces (non-Python languages)
-        if (currentLanguage !== 'python' && (trimmed.endsWith('{') || trimmed.endsWith('[') || trimmed.endsWith('('))) {
-            indentLevel++;
-        }
-        
-        // Python-specific indentation
-        if (currentLanguage === 'python' && (trimmed.endsWith(':') || trimmed.startsWith('def ') || trimmed.startsWith('class ') || trimmed.startsWith('if ') || trimmed.startsWith('for ') || trimmed.startsWith('while '))) {
-            indentLevel++;
-        }
-        
-        return indented;
-    });
-    
-    codeEditor.value = formattedLines.join('\n');
-    updateLineNumbers();
+    }
 }
 
 // Copy code to clipboard
 async function copyCode() {
-    const code = codeEditor.value;
+    const code = getCurrentCode();
     if (!code.trim()) {
         alert('No code to copy');
         return;
@@ -933,7 +1099,7 @@ function toggleAICode() {
 function checkCodeCompletion() {
     if (!aiGeneratedCode) return;
     
-    const userCode = codeEditor.value.trim();
+    const userCode = getCurrentCode().trim();
     const aiCode = aiGeneratedCode.trim();
     
     const userLines = userCode.split('\n').filter(line => line.trim());
@@ -974,12 +1140,12 @@ function triggerConfetti() {
 
 // Update comparison tab
 function updateComparison() {
-    if (!aiGeneratedCode || !codeEditor.value.trim()) {
+    if (!aiGeneratedCode || !getCurrentCode().trim()) {
         comparisonContent.innerHTML = '<p>Complete your code to see detailed comparison</p>';
         return;
     }
     
-    const userCode = codeEditor.value;
+    const userCode = getCurrentCode();
     const aiCode = aiGeneratedCode;
     
     const comparisonHTML = `
@@ -992,7 +1158,7 @@ function updateComparison() {
                 </div>
                 <div class="metric">
                     <span class="metric-label">Lines Completed:</span>
-                    <span class="metric-value">${codeEditor.value.split('\n').filter(line => line.trim()).length}/${aiCode.split('\n').filter(line => line.trim()).length}</span>
+                    <span class="metric-value">${getCurrentCode().split('\n').filter(line => line.trim()).length}/${aiCode.split('\n').filter(line => line.trim()).length}</span>
                 </div>
             </div>
             <div class="detailed-comparison">
@@ -1030,15 +1196,32 @@ function setupTabs() {
     });
 }
 
+// Check if API key is configured
+function checkAPIKey() {
+    if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
+        showAPIKeyWarning();
+    }
+}
+
+// Show API key warning
+function showAPIKeyWarning() {
+    const warning = document.createElement('div');
+    warning.className = 'api-warning';
+    warning.innerHTML = `
+        <div class="warning-content">
+            <h4>⚠️ OpenAI API Key Required</h4>
+            <p>To use real AI code generation, please add your OpenAI API key to the config.js file.</p>
+            <p>Replace <code>YOUR_OPENAI_API_KEY_HERE</code> with your actual API key.</p>
+            <p><strong>Get your API key:</strong> <a href="https://platform.openai.com/api-keys" target="_blank">https://platform.openai.com/api-keys</a></p>
+            <button onclick="this.parentElement.parentElement.remove()">Got it!</button>
+        </div>
+    `;
+    document.body.insertBefore(warning, document.body.firstChild);
+}
+
 // Add CSS for additional styling
 const style = document.createElement('style');
 style.textContent = `
-    .editor-title-container {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-    
     .api-warning {
         position: fixed;
         top: 20px;
@@ -1188,5 +1371,602 @@ style.textContent = `
         font-size: 0.7rem;
         font-weight: bold;
     }
+    
+    .fallback-editor {
+        height: 100%;
+        width: 100%;
+    }
 `;
 document.head.appendChild(style);
+// Generate AI-powered guidance hints
+async function generateAIGuidance(prompt, userCode, aiCode) {
+    if (CONFIG.OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
+        return generateMockGuidance(prompt, userCode, aiCode);
+    }
+    
+    const config = languageConfigs[currentLanguage];
+    const systemPrompt = `You are an expert programming tutor. Provide helpful hints and guidance to help a student complete their code.
+    
+    Requirements:
+    - Analyze the user's current code progress
+    - Compare it with the target solution
+    - Provide 3-5 specific, actionable hints
+    - Focus on the next logical steps
+    - Be encouraging and educational
+    - Use ${config.name} best practices
+    - Don't give away the complete solution, just guide them
+    - Format each hint on a new line
+    - Use emojis to make hints more engaging`;
+    
+    const userPrompt = `Original challenge: ${prompt}
+    
+    Target solution:
+    ${aiCode}
+    
+    User's current code:
+    ${userCode}
+    
+    Please provide helpful hints to guide the user toward completing the solution.`;
+    
+    try {
+        const response = await fetch(CONFIG.OPENAI_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${CONFIG.OPENAI_API_KEY}`
+            },
+            body: JSON.stringify({
+                model: CONFIG.OPENAI_MODEL,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt }
+                ],
+                max_tokens: 500,
+                temperature: 0.7
+            })
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(`OpenAI API Error: ${errorData.error?.message || 'Unknown error'}`);
+        }
+        
+        const data = await response.json();
+        const guidanceText = data.choices[0].message.content;
+        
+        // Parse the guidance into individual hints
+        return parseGuidanceResponse(guidanceText);
+        
+    } catch (error) {
+        console.error('Error generating AI guidance:', error);
+        return generateMockGuidance(prompt, userCode, aiCode);
+    }
+}
+
+// Generate mock guidance (fallback)
+function generateMockGuidance(prompt, userCode, aiCode) {
+    const config = languageConfigs[currentLanguage];
+    const userLines = userCode.split('\n').filter(line => line.trim());
+    const aiLines = aiCode.split('\n').filter(line => line.trim());
+    
+    const hints = [];
+    
+    if (userLines.length === 0) {
+        hints.push(`🎯 Start by understanding the problem: ${prompt}`);
+        hints.push(`📝 Begin with a ${config.name} function or class declaration`);
+        hints.push(`🔍 Think about what inputs and outputs you need`);
+    } else if (userLines.length < aiLines.length * 0.3) {
+        hints.push(`⚡ You're off to a good start! Now add the core logic`);
+        hints.push(`🔍 Consider what conditions or loops you might need`);
+        hints.push(`📝 Don't forget to handle edge cases`);
+    } else if (userLines.length < aiLines.length * 0.6) {
+        hints.push(`🎯 Great progress! You're about halfway there`);
+        hints.push(`⚡ Add the remaining logic to complete the solution`);
+        hints.push(`🧪 Consider adding test cases to verify your code`);
+    } else if (userLines.length < aiLines.length * 0.8) {
+        hints.push(`🎉 You're almost done! Just a few more lines`);
+        hints.push(`✨ Add the final touches to complete the solution`);
+        hints.push(`🧪 Test your code to make sure it works correctly`);
+    } else {
+        hints.push(`🎯 Excellent work! You're very close to completion`);
+        hints.push(`✨ Review your code and make sure it handles all cases`);
+        hints.push(`🧪 Test with different inputs to verify correctness`);
+    }
+    
+    return hints;
+}
+
+// Parse AI guidance response into individual hints
+function parseGuidanceResponse(guidanceText) {
+    // Split by lines and filter out empty lines
+    const lines = guidanceText
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+    
+    // Take the first 5 non-empty lines as hints
+    return lines.slice(0, 5);
+}
+
+// Update the generateGuidingComments function
+function generateGuidingComments(prompt, code) {
+    // Show initial loading message
+    commentsContent.innerHTML = `
+        <div class="comment-item loading">
+            🤖 Generating AI guidance...
+        </div>
+    `;
+    
+    // Generate AI-powered guidance
+    setTimeout(async () => {
+        const userCode = getCurrentCode();
+        try {
+            const aiHints = await generateAIGuidance(prompt, userCode, code);
+            updateGuidanceWithAI(aiHints);
+        } catch (error) {
+            console.error('Error generating AI guidance:', error);
+            commentsContent.innerHTML = `
+                <div class="comment-item error">
+                    ❌ Error generating guidance. Please try again.
+                </div>
+            `;
+        }
+    }, 500);
+}
+
+// Update guidance with AI-generated hints
+function updateGuidanceWithAI(aiHints) {
+    const guidanceHTML = aiHints.map(hint => 
+        `<div class="comment-item ai-hint">${hint}</div>`
+    ).join('');
+    
+    commentsContent.innerHTML = guidanceHTML;
+}
+
+// Update the handleCodeInput function to refresh AI guidance
+function handleCodeInput() {
+    updateProgress();
+    updateCodeChecker();
+    
+    // Refresh AI guidance when user types (debounced)
+    clearTimeout(window.guidanceTimeout);
+    window.guidanceTimeout = setTimeout(async () => {
+        if (currentPrompt && aiGeneratedCode) {
+            const userCode = getCurrentCode();
+            if (userCode.trim()) {
+                try {
+                    const aiHints = await generateAIGuidance(currentPrompt, userCode, aiGeneratedCode);
+                    updateGuidanceWithAI(aiHints);
+                } catch (error) {
+                    console.error('Error refreshing AI guidance:', error);
+                }
+            }
+        }
+    }, 2000); // 2 second delay to avoid too many API calls
+}
+// Update code checker to focus on functionality rather than line-by-line matching
+function updateCodeChecker() {
+    if (!aiGeneratedCode) {
+        overallScore.textContent = '0';
+        lineScoresContainer.innerHTML = '<p>Start coding to see analysis</p>';
+        return;
+    }
+    
+    const userCode = getCurrentCode();
+    if (!userCode.trim()) {
+        overallScore.textContent = '0';
+        lineScoresContainer.innerHTML = '<p>Start coding to see analysis</p>';
+        return;
+    }
+    
+    const analysis = analyzeCodeFunctionality(userCode, aiGeneratedCode);
+    overallScore.textContent = Math.round(analysis.overallScore);
+    
+    updateFunctionalityAnalysis(analysis);
+}
+
+// Analyze code functionality instead of line-by-line matching
+function analyzeCodeFunctionality(userCode, aiCode) {
+    const analysis = {
+        overallScore: 0,
+        functionality: 0,
+        structure: 0,
+        completeness: 0,
+        efficiency: 0,
+        feedback: []
+    };
+    
+    // 1. Functionality Analysis (40% weight)
+    analysis.functionality = analyzeFunctionality(userCode, aiCode);
+    
+    // 2. Code Structure Analysis (25% weight)
+    analysis.structure = analyzeCodeStructure(userCode, aiCode);
+    
+    // 3. Completeness Analysis (25% weight)
+    analysis.completeness = analyzeCompleteness(userCode, aiCode);
+    
+    // 4. Efficiency Analysis (10% weight)
+    analysis.efficiency = analyzeEfficiency(userCode, aiCode);
+    
+    // Calculate weighted overall score
+    analysis.overallScore = (
+        analysis.functionality * 0.4 +
+        analysis.structure * 0.25 +
+        analysis.completeness * 0.25 +
+        analysis.efficiency * 0.1
+    );
+    
+    // Generate feedback
+    analysis.feedback = generateFeedback(analysis, userCode, aiCode);
+    
+    return analysis;
+}
+
+// Analyze if the code achieves the same functionality
+function analyzeFunctionality(userCode, aiCode) {
+    let score = 0;
+    
+    // Check for main function/class definition
+    if (containsMainFunction(userCode) && containsMainFunction(aiCode)) {
+        score += 20;
+    }
+    
+    // Check for similar variable names and concepts
+    const userConcepts = extractConcepts(userCode);
+    const aiConcepts = extractConcepts(aiCode);
+    const conceptSimilarity = calculateConceptSimilarity(userConcepts, aiConcepts);
+    score += conceptSimilarity * 30;
+    
+    // Check for similar logic patterns
+    const logicSimilarity = analyzeLogicPatterns(userCode, aiCode);
+    score += logicSimilarity * 30;
+    
+    // Check for similar output patterns
+    const outputSimilarity = analyzeOutputPatterns(userCode, aiCode);
+    score += outputSimilarity * 20;
+    
+    return Math.min(score, 100);
+}
+
+// Analyze code structure and organization
+function analyzeCodeStructure(userCode, aiCode) {
+    let score = 0;
+    
+    // Check for proper indentation
+    if (hasProperIndentation(userCode)) {
+        score += 20;
+    }
+    
+    // Check for function/class organization
+    if (hasGoodOrganization(userCode)) {
+        score += 25;
+    }
+    
+    // Check for comments
+    if (hasComments(userCode)) {
+        score += 15;
+    }
+    
+    // Check for variable naming
+    if (hasGoodNaming(userCode)) {
+        score += 20;
+    }
+    
+    // Check for code length appropriateness
+    const lengthScore = analyzeCodeLength(userCode, aiCode);
+    score += lengthScore * 20;
+    
+    return Math.min(score, 100);
+}
+
+// Analyze code completeness
+function analyzeCompleteness(userCode, aiCode) {
+    const userLines = userCode.split('\n').filter(line => line.trim());
+    const aiLines = aiCode.split('\n').filter(line => line.trim());
+    
+    // Base completeness on line count ratio
+    const lineRatio = userLines.length / aiLines.length;
+    let completeness = Math.min(lineRatio * 100, 100);
+    
+    // Bonus for having key elements
+    if (containsReturnStatement(userCode) && containsReturnStatement(aiCode)) {
+        completeness += 10;
+    }
+    
+    if (containsLoops(userCode) && containsLoops(aiCode)) {
+        completeness += 10;
+    }
+    
+    if (containsConditionals(userCode) && containsConditionals(aiCode)) {
+        completeness += 10;
+    }
+    
+    return Math.min(completeness, 100);
+}
+
+// Analyze code efficiency
+function analyzeEfficiency(userCode, aiCode) {
+    let score = 50; // Base score
+    
+    // Check for efficient algorithms
+    if (usesEfficientAlgorithms(userCode)) {
+        score += 20;
+    }
+    
+    // Check for unnecessary complexity
+    if (!hasUnnecessaryComplexity(userCode)) {
+        score += 15;
+    }
+    
+    // Check for good practices
+    if (followsGoodPractices(userCode)) {
+        score += 15;
+    }
+    
+    return Math.min(score, 100);
+}
+
+// Helper functions for analysis
+function containsMainFunction(code) {
+    const patterns = [
+        /def\s+\w+\s*\(/g,  // Python functions
+        /function\s+\w+\s*\(/g,  // JavaScript functions
+        /public\s+static\s+void\s+main/g,  // Java main
+        /int\s+main\s*\(/g,  // C/C++ main
+        /class\s+\w+/g  // Classes
+    ];
+    return patterns.some(pattern => pattern.test(code));
+}
+
+function extractConcepts(code) {
+    const concepts = [];
+    
+    // Extract function names
+    const functions = code.match(/(?:def|function)\s+(\w+)/g) || [];
+    concepts.push(...functions.map(f => f.split(/\s+/)[1]));
+    
+    // Extract variable names
+    const variables = code.match(/(?:let|const|var|int|string|float|bool)\s+(\w+)/g) || [];
+    concepts.push(...variables.map(v => v.split(/\s+/)[1]));
+    
+    // Extract keywords
+    const keywords = code.match(/\b(?:if|else|for|while|return|class|def|function)\b/g) || [];
+    concepts.push(...keywords);
+    
+    return concepts;
+}
+
+function calculateConceptSimilarity(userConcepts, aiConcepts) {
+    if (userConcepts.length === 0 && aiConcepts.length === 0) return 1;
+    if (userConcepts.length === 0 || aiConcepts.length === 0) return 0;
+    
+    const commonConcepts = userConcepts.filter(concept => 
+        aiConcepts.some(aiConcept => 
+            concept.toLowerCase() === aiConcept.toLowerCase()
+        )
+    );
+    
+    return commonConcepts.length / Math.max(userConcepts.length, aiConcepts.length);
+}
+
+function analyzeLogicPatterns(userCode, aiCode) {
+    // Simple pattern matching for common logic structures
+    const userPatterns = extractLogicPatterns(userCode);
+    const aiPatterns = extractLogicPatterns(aiCode);
+    
+    if (userPatterns.length === 0 && aiPatterns.length === 0) return 1;
+    if (userPatterns.length === 0 || aiPatterns.length === 0) return 0;
+    
+    const commonPatterns = userPatterns.filter(pattern => 
+        aiPatterns.includes(pattern)
+    );
+    
+    return commonPatterns.length / Math.max(userPatterns.length, aiPatterns.length);
+}
+
+function extractLogicPatterns(code) {
+    const patterns = [];
+    
+    if (code.includes('if') && code.includes('else')) patterns.push('conditional');
+    if (code.includes('for') || code.includes('while')) patterns.push('loop');
+    if (code.includes('return')) patterns.push('return');
+    if (code.includes('def') || code.includes('function')) patterns.push('function');
+    if (code.includes('class')) patterns.push('class');
+    if (code.includes('try') && code.includes('except')) patterns.push('error_handling');
+    
+    return patterns;
+}
+
+function analyzeOutputPatterns(userCode, aiCode) {
+    // Check for similar print/console statements
+    const userOutputs = extractOutputStatements(userCode);
+    const aiOutputs = extractOutputStatements(aiCode);
+    
+    if (userOutputs.length === 0 && aiOutputs.length === 0) return 1;
+    if (userOutputs.length === 0 || aiOutputs.length === 0) return 0;
+    
+    const commonOutputs = userOutputs.filter(output => 
+        aiOutputs.some(aiOutput => 
+            output.toLowerCase().includes(aiOutput.toLowerCase()) ||
+            aiOutput.toLowerCase().includes(output.toLowerCase())
+        )
+    );
+    
+    return commonOutputs.length / Math.max(userOutputs.length, aiOutputs.length);
+}
+
+function extractOutputStatements(code) {
+    const outputs = [];
+    
+    // Python print statements
+    const pythonPrints = code.match(/print\s*\([^)]+\)/g) || [];
+    outputs.push(...pythonPrints);
+    
+    // JavaScript console statements
+    const jsConsole = code.match(/console\.(log|error|warn)\s*\([^)]+\)/g) || [];
+    outputs.push(...jsConsole);
+    
+    // Java System.out statements
+    const javaOut = code.match(/System\.out\.(print|println)\s*\([^)]+\)/g) || [];
+    outputs.push(...javaOut);
+    
+    return outputs;
+}
+
+// Additional helper functions
+function hasProperIndentation(code) {
+    const lines = code.split('\n');
+    let hasIndentation = false;
+    
+    for (let i = 1; i < lines.length; i++) {
+        if (lines[i].trim() && lines[i].startsWith('    ')) {
+            hasIndentation = true;
+            break;
+        }
+    }
+    
+    return hasIndentation;
+}
+
+function hasGoodOrganization(code) {
+    return containsMainFunction(code) && code.split('\n').length > 3;
+}
+
+function hasComments(code) {
+    return /\/\/|\#|\/\*/.test(code);
+}
+
+function hasGoodNaming(code) {
+    const variables = code.match(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g) || [];
+    const goodNames = variables.filter(name => 
+        name.length > 2 && 
+        !/^(if|else|for|while|def|function|class|return)$/.test(name)
+    );
+    
+    return goodNames.length > 0;
+}
+
+function analyzeCodeLength(userCode, aiCode) {
+    const userLines = userCode.split('\n').filter(line => line.trim()).length;
+    const aiLines = aiCode.split('\n').filter(line => line.trim()).length;
+    
+    if (aiLines === 0) return 1;
+    
+    const ratio = userLines / aiLines;
+    
+    // Optimal range is 0.5 to 1.5
+    if (ratio >= 0.5 && ratio <= 1.5) return 1;
+    if (ratio >= 0.3 && ratio <= 2.0) return 0.7;
+    return 0.3;
+}
+
+function containsReturnStatement(code) {
+    return /\breturn\b/.test(code);
+}
+
+function containsLoops(code) {
+    return /\b(for|while)\b/.test(code);
+}
+
+function containsConditionals(code) {
+    return /\b(if|else)\b/.test(code);
+}
+
+function usesEfficientAlgorithms(code) {
+    // Simple heuristic - check for common efficient patterns
+    return !code.includes('for') || code.includes('range') || code.includes('map') || code.includes('filter');
+}
+
+function hasUnnecessaryComplexity(code) {
+    // Check for overly complex patterns
+    const lines = code.split('\n').filter(line => line.trim());
+    const avgLineLength = lines.reduce((sum, line) => sum + line.length, 0) / lines.length;
+    
+    return avgLineLength > 100; // Arbitrary threshold
+}
+
+function followsGoodPractices(code) {
+    let score = 0;
+    
+    if (hasComments(code)) score += 25;
+    if (hasProperIndentation(code)) score += 25;
+    if (hasGoodNaming(code)) score += 25;
+    if (!hasUnnecessaryComplexity(code)) score += 25;
+    
+    return score;
+}
+
+// Generate feedback based on analysis
+function generateFeedback(analysis, userCode, aiCode) {
+    const feedback = [];
+    
+    if (analysis.functionality < 50) {
+        feedback.push('Focus on implementing the core functionality');
+    }
+    
+    if (analysis.structure < 50) {
+        feedback.push('Improve code organization and structure');
+    }
+    
+    if (analysis.completeness < 50) {
+        feedback.push('Add more code to complete the solution');
+    }
+    
+    if (analysis.efficiency < 50) {
+        feedback.push('Consider more efficient approaches');
+    }
+    
+    if (analysis.overallScore > 80) {
+        feedback.push('Great job! Your code is well-structured and functional');
+    } else if (analysis.overallScore > 60) {
+        feedback.push('Good progress! Keep refining your approach');
+    } else {
+        feedback.push('Keep working on the solution - you\'re on the right track!');
+    }
+    
+    return feedback;
+}
+
+// Update the functionality analysis display
+function updateFunctionalityAnalysis(analysis) {
+    const analysisHTML = `
+        <div class="functionality-analysis">
+            <div class="analysis-metric">
+                <span class="metric-label">Functionality:</span>
+                <div class="metric-bar">
+                    <div class="metric-fill" style="width: ${analysis.functionality}%"></div>
+                </div>
+                <span class="metric-score">${Math.round(analysis.functionality)}%</span>
+            </div>
+            <div class="analysis-metric">
+                <span class="metric-label">Structure:</span>
+                <div class="metric-bar">
+                    <div class="metric-fill" style="width: ${analysis.structure}%"></div>
+                </div>
+                <span class="metric-score">${Math.round(analysis.structure)}%</span>
+            </div>
+            <div class="analysis-metric">
+                <span class="metric-label">Completeness:</span>
+                <div class="metric-bar">
+                    <div class="metric-fill" style="width: ${analysis.completeness}%"></div>
+                </div>
+                <span class="metric-score">${Math.round(analysis.completeness)}%</span>
+            </div>
+            <div class="analysis-metric">
+                <span class="metric-label">Efficiency:</span>
+                <div class="metric-bar">
+                    <div class="metric-fill" style="width: ${analysis.efficiency}%"></div>
+                </div>
+                <span class="metric-score">${Math.round(analysis.efficiency)}%</span>
+            </div>
+            <div class="analysis-feedback">
+                <h5>Feedback:</h5>
+                <ul>
+                    ${analysis.feedback.map(fb => `<li>${fb}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+    `;
+    
+    lineScoresContainer.innerHTML = analysisHTML;
+}
